@@ -83,4 +83,5 @@ public class NumismaticOverhaulConfigModel {
         Requires a restart to reload correctly!
         """)
     public float healthScaleReduction = 1.0f;
+
 }

@@ -30,11 +30,19 @@ public class CurrencyTooltipComponent implements TooltipComponent {
         this.text = new ArrayList<>();
 
         if (data.original()[0] != -1) {
-            CurrencyConverter.getAsItemStackList(data.original()).forEach(stack -> text.add(createPlaceholder(stack.getCount())));
+            for (int i = data.original().length - 1; i >= 0; i--) {
+                if (data.original()[i] > 0) {
+                    text.add(createPlaceholder(data.original()[i]));
+                }
+            }
             text.add(Text.of(" "));
         }
 
-        CurrencyConverter.getAsItemStackList(data.value()).forEach(stack -> text.add(createPlaceholder(stack.getCount())));
+        for (int i = data.value().length - 1; i >= 0; i--) {
+            if (data.value()[i] > 0) {
+                text.add(createPlaceholder(data.value()[i]));
+            }
+        }
     }
 
     @Override
@@ -73,8 +81,9 @@ public class CurrencyTooltipComponent implements TooltipComponent {
         }
     }
 
-    private static Text createPlaceholder(int count) {
-        String placeholder = "§7   " + count + " ";
+    private static Text createPlaceholder(long count) {
+        String formattedCount = String.format("%,d", count);
+        String placeholder = "§7   " + formattedCount + " ";
         return Text.literal(placeholder).formatted(Formatting.GRAY);
     }
 

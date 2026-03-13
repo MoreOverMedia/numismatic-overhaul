@@ -22,6 +22,7 @@ import java.util.List;
 
 public class CurrencyComponent implements Component, AutoSyncedComponent {
 
+
     private long value;
     private final PlayerEntity provider;
 
@@ -67,13 +68,27 @@ public class CurrencyComponent implements Component, AutoSyncedComponent {
      * @param value The value to modify by
      */
     public void modify(long value) {
+        long newValue = this.value + value;
+        // Prevent overflow
+        if (value > 0 && newValue < this.value) {
+            newValue = Long.MAX_VALUE;
+        } else if (value < 0 && newValue > this.value) {
+            newValue = Long.MIN_VALUE;
+        }
         // This code can be triggered on both Client and Server, for example via Money Bags
-        setValue(this.value + value);
+        setValue(newValue);
 
         long tempValue = value < 0 ? -value : value;
 
-        List<ItemStack> transactionStacks = CurrencyConverter.getAsItemStackList(tempValue);
-        if (transactionStacks.isEmpty()) return;
+        long[] splitValues = CurrencyResolver.splitValues(tempValue);
+        boolean hasAny = false;
+        for (long v : splitValues) {
+            if (v > 0) {
+                hasAny = true;
+                break;
+            }
+        }
+        if (!hasAny) return;
 
 
         // Only do text handling on the server, this is to prevent duplicate text if the config is set to display in chat
@@ -100,14 +115,20 @@ public class CurrencyComponent implements Component, AutoSyncedComponent {
 
         message.append(value < 0 ? Text.literal("§c- ") : Text.literal("§a+ "));
         message.append(Text.literal("§7["));
-        for (ItemStack stack : transactionStacks) {
-            message.append(Text.literal("§b" + stack.getCount() + " "));
-            message.append(TextOps.translateWithColor(
-                    "currency.numismatic-overhaul." + ((CoinItem) stack.getItem()).currency.name().toLowerCase(),
-                    ((CoinItem) stack.getItem()).currency.getNameColor()
-            ));
-
-            if (transactionStacks.indexOf(stack) != transactionStacks.size() - 1) {
+        List<Text> parts = new ArrayList<>();
+        for (int i = splitValues.length - 1; i >= 0; i--) {
+            if (splitValues[i] > 0) {
+                String formattedCount = String.format("%,d", splitValues[i]);
+                Text part = Text.literal("§b" + formattedCount + " ").append(TextOps.translateWithColor(
+                        "currency.numismatic-overhaul." + Currency.values()[i].name().toLowerCase(),
+                        Currency.values()[i].getNameColor()
+                ));
+                parts.add(part);
+            }
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            message.append(parts.get(i));
+            if (i < parts.size() - 1) {
                 message.append(Text.literal(", "));
             }
         }
@@ -123,7 +144,14 @@ public class CurrencyComponent implements Component, AutoSyncedComponent {
      * @param value The value to modify by
      */
     public void silentModify(long value) {
-        setValue(this.value + value);
+        long newValue = this.value + value;
+        // Prevent overflow
+        if (value > 0 && newValue < this.value) {
+            newValue = Long.MAX_VALUE;
+        } else if (value < 0 && newValue > this.value) {
+            newValue = Long.MIN_VALUE;
+        }
+        setValue(newValue);
     }
 
     /**
